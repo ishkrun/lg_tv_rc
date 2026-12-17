@@ -22,6 +22,7 @@ class FakeTV:
         self.requests = []
         self.buttons = []
         self.wol = 0
+        self.mac = "AA:BB:CC:DD:EE:FF"  # что ТВ отдаёт в getinfo; None — не отдаёт
 
 
 class FakePointer:
@@ -67,6 +68,9 @@ def tv():
                 return {"devices": INPUTS}
             if uri.endswith("listLaunchPoints"):
                 return {"launchPoints": APPS}
+            if uri.endswith("connectionmanager/getinfo"):
+                return {"wiredInfo": {"state": "connected", "macAddress": tv.mac or ""},
+                        "wifiInfo": {"state": "disconnected"}}
             if uri == "ssap://system/turnOff":
                 tv.on = False
             if uri == "ssap://tv/switchInput":
@@ -90,6 +94,7 @@ def tv():
         patch(f"{p}.coordinator.port_open", lambda host: tv.reachable),
         patch(f"{p}.config_flow.port_open", lambda host: tv.reachable),
         patch(f"{p}.coordinator.wake_on_lan", wake),
+        patch(f"{p}.config_flow._mac_from_arp", lambda host: None),
     ):
         yield tv
 

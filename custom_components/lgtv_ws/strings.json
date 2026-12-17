@@ -3,11 +3,22 @@
     "step": {
       "user": {
         "title": "LG webOS TV",
-        "description": "The TV must be on. Then you will need to accept the connection on the TV screen.",
+        "description": "The TV must be on. Then you will need to accept the connection on the TV screen. The MAC address is detected automatically after pairing; enter it only if that fails.",
         "data": {
           "host": "IP address",
-          "mac": "MAC address (for Wake-on-LAN)",
+          "mac": "MAC address (optional, for Wake-on-LAN)",
           "name": "Name"
+        }
+      },
+      "confirm": {
+        "title": "LG webOS TV found",
+        "description": "Add {name} ({host})? The TV must be on; after Submit accept the connection on the TV screen."
+      },
+      "mac": {
+        "title": "MAC address",
+        "description": "The TV did not report its MAC address. It is needed to turn the TV on over the network (Wake-on-LAN).",
+        "data": {
+          "mac": "MAC address"
         }
       },
       "pair_failed": {
@@ -23,8 +34,11 @@
       "invalid_mac": "Invalid MAC address."
     },
     "abort": {
-      "already_configured": "This TV is already configured."
-    }
+      "already_configured": "This TV is already configured.",
+      "already_in_progress": "This TV is already being set up.",
+      "cannot_connect": "TV is not reachable."
+    },
+    "flow_title": "{name}"
   },
   "entity": {
     "remote": {

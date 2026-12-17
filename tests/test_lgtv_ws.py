@@ -134,3 +134,77 @@ async def test_standby_counts_as_off(hass: HomeAssistant, tv) -> None:
     tv.on = False  # порт открыт, но getPowerState = Active Standby
     entry = await setup(hass)
     assert hass.states.get(ids(hass, entry)["media_player"]).state == "off"
+
+
+async def _finish_pairing(hass: HomeAssistant, result):
+    if result["type"] is FlowResultType.SHOW_PROGRESS:
+        await hass.async_block_till_done()
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    if result["type"] is FlowResultType.SHOW_PROGRESS_DONE:
+        result = await hass.config_entries.flow.async_configure(result["flow_id"])
+    return result
+
+
+async def test_config_flow_mac_from_tv(hass: HomeAssistant, tv) -> None:
+    """MAC не введён — берётся у телевизора после сопряжения."""
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "192.0.2.10", "name": "LG TV"}
+    )
+    result = await _finish_pairing(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    assert result["data"] == DATA
+    assert result["result"].unique_id == MAC
+
+
+async def test_config_flow_asks_mac(hass: HomeAssistant, tv) -> None:
+    """ТВ не отдал MAC и в ARP его нет — спрашиваем."""
+    tv.mac = None
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"host": "192.0.2.10", "name": "LG TV"}
+    )
+    result = await _finish_pairing(hass, result)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "mac"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"mac": "nope"})
+    assert result["errors"] == {"mac": "invalid_mac"}
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"mac": MAC})
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["data"] == DATA
+
+
+def _ssdp(host: str = "192.0.2.10"):
+    from custom_components.lgtv_ws.config_flow import SsdpServiceInfo
+
+    return SsdpServiceInfo(
+        ssdp_usn="uuid:1234::urn:lge-com:service:webos-second-screen:1",
+        ssdp_st="urn:lge-com:service:webos-second-screen:1",
+        ssdp_location=f"http://{host}:1990/abc.xml",
+        upnp={"friendlyName": "[LG] webOS TV UH750V", "UDN": "uuid:1234"},
+    )
+
+
+async def test_ssdp_discovery(hass: HomeAssistant, tv) -> None:
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_SSDP}, data=_ssdp()
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "confirm"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
+    result = await _finish_pairing(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    assert result["title"] == "[LG] webOS TV UH750V"
+    assert result["data"] == DATA
+    assert result["result"].unique_id == MAC
+
+
+async def test_ssdp_already_configured(hass: HomeAssistant, tv) -> None:
+    await setup(hass)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_SSDP}, data=_ssdp()
+    )
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "already_configured"

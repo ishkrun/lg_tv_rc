@@ -3,6 +3,7 @@ from datetime import timedelta
 
 DOMAIN = "lgtv_ws"
 CONF_CLIENT_KEY = "client_key"
+DEFAULT_NAME = "LG TV"
 
 SCAN_INTERVAL = timedelta(seconds=10)
 LISTS_REFRESH = timedelta(minutes=10)  # как часто перечитывать входы и приложения
