@@ -1,0 +1,55 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LG webOS TV",
+        "description": "El televisor debe estar encendido. Después tendrás que aceptar la conexión en la pantalla del televisor. La dirección MAC se detecta automáticamente tras el emparejamiento; introdúcela solo si no se detecta.",
+        "data": {
+          "host": "Dirección IP",
+          "mac": "Dirección MAC (opcional, para Wake-on-LAN)",
+          "name": "Nombre"
+        }
+      },
+      "confirm": {
+        "title": "Televisor LG webOS encontrado",
+        "description": "¿Añadir {name} ({host})? El televisor debe estar encendido; después de Enviar, acepta la conexión en la pantalla del televisor."
+      },
+      "mac": {
+        "title": "Dirección MAC",
+        "description": "El televisor no ha informado de su dirección MAC. Se necesita para encender el televisor por red (Wake-on-LAN).",
+        "data": {
+          "mac": "Dirección MAC"
+        }
+      },
+      "pair_failed": {
+        "title": "Error de emparejamiento",
+        "description": "{error}\n\nPulsa Enviar para volver a intentarlo y acepta la solicitud en la pantalla del televisor."
+      }
+    },
+    "progress": {
+      "pair": "Acepta la solicitud de conexión en la pantalla del televisor (esperando hasta 60 segundos)."
+    },
+    "error": {
+      "cannot_connect": "No se puede acceder al televisor. Enciéndelo y comprueba la dirección IP.",
+      "invalid_mac": "Dirección MAC no válida."
+    },
+    "abort": {
+      "already_configured": "Este televisor ya está configurado.",
+      "already_in_progress": "Este televisor ya se está configurando.",
+      "cannot_connect": "No se puede acceder al televisor."
+    },
+    "flow_title": "{name}"
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Mando"
+      }
+    },
+    "select": {
+      "input": {
+        "name": "Entrada"
+      }
+    }
+  }
+}
