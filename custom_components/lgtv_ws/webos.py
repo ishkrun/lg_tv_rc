@@ -117,7 +117,7 @@ class WebSocket:
     def _fill(self):
         chunk = self.sock.recv(65536)
         if not chunk:
-            raise TVError("соединение закрыто телевизором")
+            raise TVError("connection closed by the TV")
         self._buf += chunk
 
     def _read(self, n):
@@ -157,7 +157,7 @@ class WebSocket:
             if mask:
                 payload = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
             if opcode == 0x8:
-                raise TVError("телевизор закрыл соединение")
+                raise TVError("the TV closed the connection")
             if opcode == 0x9:
                 self._send_frame(0xA, payload)
                 continue
@@ -212,15 +212,15 @@ class WebOSClient:
                     self.client_key = msg["payload"]["client-key"]
                     return self.client_key
                 if msg.get("type") == "error":
-                    raise TVError(f"регистрация отклонена: {msg.get('error')}")
+                    raise TVError(f"registration rejected: {msg.get('error')}")
                 if msg.get("payload", {}).get("pairingType") == "PROMPT":
                     prompted = True
                     if on_prompt:
                         on_prompt()
         except socket.timeout:
             if prompted:
-                raise PairingRequired("не дождались подтверждения на телевизоре")
-            raise TVError("телевизор не ответил на регистрацию")
+                raise PairingRequired("timed out waiting for confirmation on the TV")
+            raise TVError("the TV did not answer the registration")
         finally:
             self.ws.settimeout(old)
 
@@ -288,7 +288,7 @@ def port_open(host, port=WS_PORT, timeout=1.0):
 def wake_on_lan(mac, host):
     mac_bytes = bytes.fromhex(mac.replace(":", "").replace("-", ""))
     if len(mac_bytes) != 6:
-        raise TVError(f"неверный MAC: {mac}")
+        raise TVError(f"invalid MAC: {mac}")
     packet = b"\xff" * 6 + mac_bytes * 16
     subnet_bcast = ".".join(host.split(".")[:3] + ["255"])
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:

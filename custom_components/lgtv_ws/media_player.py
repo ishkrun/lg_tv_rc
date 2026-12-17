@@ -93,7 +93,7 @@ class LGTVMediaPlayer(LGTVEntity, MediaPlayerEntity):
         try:
             kind, sid, _ = self._sources()[source]
         except KeyError:
-            raise ServiceValidationError(f"Нет источника «{source}»") from None
+            raise ServiceValidationError(f"No source '{source}'") from None
         if kind == "input":
             await self.coordinator.async_request("ssap://tv/switchInput", {"inputId": sid})
         else:

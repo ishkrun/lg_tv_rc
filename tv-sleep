@@ -1,11 +1,11 @@
 #!/bin/bash
-# Таймер сна: предупреждения на экране ТВ, затем выключение и сообщение в Telegram.
-#   tv-sleep 30        — через 30 минут
-#   tv-sleep 23:15     — в 23:15 (сегодня; если время прошло — завтра)
-#   tv-sleep status    — что стоит
-#   tv-sleep cancel    — снять
-# Предупреждения: за 10, 5 и 1 минуту (те, что ещё в будущем).
-# После выключения 10 минут сторож (tv-guard): включили — выключит снова.
+# Sleep timer: on-screen warnings, then power-off and a Telegram message.
+#   tv-sleep 30        — in 30 minutes
+#   tv-sleep 23:15     — at 23:15 (today; tomorrow if already past)
+#   tv-sleep status    — what is scheduled
+#   tv-sleep cancel    — cancel
+# Warnings 10, 5 and 1 minute before (those still in the future).
+# After power-off a 10-minute guard (tv-guard) turns the TV off again if switched on.
 set -e
 TV=/home/sworld/.local/bin/tv
 DIR=$(dirname "$(readlink -f "$0")")
@@ -19,9 +19,9 @@ cancel() {
 }
 
 case "${1:-}" in
-  ""|-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  ""|-h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
   status) systemctl --user list-timers "$U-*" --no-pager; exit 0 ;;
-  cancel) cancel; $TV msg "Выключение по таймеру отменено" >/dev/null 2>&1 || true; echo "снято"; exit 0 ;;
+  cancel) cancel; $TV msg "Sleep timer cancelled" >/dev/null 2>&1 || true; echo "cancelled"; exit 0 ;;
 esac
 
 now=$(date +%s)
@@ -31,7 +31,7 @@ elif [[ $1 =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
   at=$(date -d "$1" +%s)
   (( at <= now )) && at=$(date -d "tomorrow $1" +%s)
 else
-  echo "tv-sleep: минуты или ЧЧ:ММ, а не «$1»" >&2; exit 2
+  echo "tv-sleep: minutes or HH:MM, not '$1'" >&2; exit 2
 fi
 
 cancel  # один таймер сна за раз
@@ -41,14 +41,14 @@ cal() { date -d "@$1" '+%Y-%m-%d %H:%M:%S'; }
 for w in 10 5 1; do
   t=$(( at - w * 60 ))
   (( t > now + 5 )) || continue
-  case $w in 1) word="минуту";; *) word="минут";; esac
+  case $w in 1) word="minute";; *) word="minutes";; esac
   systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $t)" --unit="$U-warn$w" \
-    "$TV" msg "Телевизор выключится через $w $word ($hm)"
+    "$TV" msg "The TV will turn off in $w $word ($hm)"
 done
 systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $at)" --unit="$U-off" "$DIR/tv-off-notify"
 # 10 минут после выключения: включили — выключить снова
 systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $((at + 20)))" --unit="$U-guard" "$DIR/tv-guard" 10
 
 left=$(( (at - now + 59) / 60 ))
-$TV msg "Телевизор выключится в $hm" >/dev/null 2>&1 || true
-echo "выключу в $hm (через $left мин), на экране предупрежу, в Telegram сообщу"
+$TV msg "The TV will turn off at $hm" >/dev/null 2>&1 || true
+echo "turning off at $hm (in $left min), with on-screen warnings and a Telegram message"

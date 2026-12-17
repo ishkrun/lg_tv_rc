@@ -1,19 +1,20 @@
 #!/usr/bin/env python3
-"""tv — управление LG webOS TV (UH75) из консоли.
+"""tv — control an LG webOS TV from the console.
 
-  tv on       включить (Wake-on-LAN)
-  tv off      выключить (ssap://system/turnOff)
-  tv status   включён ли
-  tv pair     сопряжение заново (подтвердить на экране ТВ)
-  tv vol [N|+N|-N|up|down]   громкость
-  tv mute [on|off]           без звука
-  tv input [имя]             входы (hdmi1, ps5…)
-  tv app [имя]               приложения (youtube…)
-  tv key KEY…                кнопки пульта (up down enter back home…)
-  tv remote                  интерактивный пульт со стрелками
+  tv on       turn on (Wake-on-LAN)
+  tv off      turn off (ssap://system/turnOff)
+  tv status   is it on
+  tv pair     pair again (accept on the TV screen)
+  tv vol [N|+N|-N|up|down]   volume
+  tv mute [on|off]           mute
+  tv input [name]            inputs (hdmi1, ps5…)
+  tv app [name]              apps (youtube…)
+  tv key KEY…                remote buttons (up down enter back home…)
+  tv remote                  interactive remote with arrow keys
+  tv msg TEXT                on-screen message
 
-Без внешних зависимостей. Клиент webOS — общий с интеграцией Home Assistant:
-custom_components/lgtv_ws/webos.py. Настройки и client-key — в ~/.config/tv/config.json.
+No external dependencies. The webOS client is shared with the Home Assistant integration:
+custom_components/lgtv_ws/webos.py. Settings and client-key: ~/.config/tv/config.json.
 """
 import argparse
 import json
@@ -57,11 +58,11 @@ def connect(cfg, pairing_timeout=60.0):
     """Подключиться и зарегистрироваться; при первом запуске — сопряжение с сохранением ключа."""
     client = WebOSClient(cfg["host"], cfg.get("client_key"))
     key = client.register(pairing_timeout, on_prompt=lambda: print(
-        "Подтвердите подключение на экране телевизора…", file=sys.stderr))
+        "Accept the connection on the TV screen…", file=sys.stderr))
     if key != cfg.get("client_key"):
         cfg["client_key"] = key
         save_config(cfg)
-        print(f"Сопряжение выполнено, ключ сохранён в {CONFIG_PATH}", file=sys.stderr)
+        print(f"Paired, key saved to {CONFIG_PATH}", file=sys.stderr)
     return client
 
 
@@ -92,30 +93,30 @@ def turn_on(cfg, wait):
         wake_on_lan(cfg["mac"], cfg["host"])
         time.sleep(0.2)
     if not wait:
-        print("Wake-on-LAN отправлен")
+        print("Wake-on-LAN sent")
         return 0
     deadline = time.monotonic() + wait
     while time.monotonic() < deadline:
         if power_state(cfg) == "on":  # в Active Standby порт открыт, но ТВ выключен
-            print("Телевизор включён")
+            print("TV is on")
             return 0
         wake_on_lan(cfg["mac"], cfg["host"])
         time.sleep(2)
-    print("Телевизор не ответил. Проверьте настройку «Включение через Wi-Fi/LAN» "
-          "(Mobile TV On) на ТВ.", file=sys.stderr)
+    print("The TV did not respond. Check the \"Turn on via Wi-Fi/LAN\" "
+          "(Mobile TV On) setting on the TV.", file=sys.stderr)
     return 1
 
 
 def turn_off(cfg):
     if power_state(cfg) != "on":
-        print("Телевизор уже выключен")
+        print("TV is already off")
         return 0
     client = connect(cfg)
     try:
         client.request("ssap://system/turnOff")
     finally:
         client.close()
-    print("Телевизор выключается")
+    print("TV is turning off")
     return 0
 
 
@@ -123,7 +124,7 @@ def turn_off(cfg):
 
 def session(cfg):
     if power_state(cfg) != "on":
-        raise TVError("телевизор выключен (tv on)")
+        raise TVError("the TV is off (tv on)")
     return connect(cfg)
 
 
@@ -137,7 +138,7 @@ def volume(cfg, value):
         cur = c.request("ssap://audio/getVolume")
         vol = cur.get("volume", cur.get("volumeStatus", {}).get("volume"))
         if value is None:
-            print(f"{vol}{' (без звука)' if cur.get('muted') else ''}")
+            print(f"{vol}{' (muted)' if cur.get('muted') else ''}")
             return 0
         if value in ("up", "down"):
             c.request(f"ssap://audio/volume{value.capitalize()}")
@@ -145,7 +146,7 @@ def volume(cfg, value):
             try:
                 n = int(value)
             except ValueError:
-                raise TVError(f"громкость: число, +N, -N, up или down, а не «{value}»")
+                raise TVError(f"volume: a number, +N, -N, up or down, not '{value}'")
             new = vol + n if value[0] in "+-" else n
             c.request("ssap://audio/setVolume", {"volume": max(0, min(100, new))})
         print(c.request("ssap://audio/getVolume").get("volume"))
@@ -159,7 +160,7 @@ def toast(cfg, text):
     c = session(cfg)
     try:
         c.request("ssap://system.notifications/createToast", {"message": text})
-        print("сообщение на экране")
+        print("message shown on screen")
     finally:
         c.close()
     return 0
@@ -171,7 +172,7 @@ def mute(cfg, value):
         if value is None:  # переключить
             value = "off" if c.request("ssap://audio/getVolume").get("muted") else "on"
         c.request("ssap://audio/setMute", {"mute": value == "on"})
-        print("звук выключен" if value == "on" else "звук включён")
+        print("muted" if value == "on" else "unmuted")
     finally:
         c.close()
     return 0
@@ -193,15 +194,15 @@ def select_input(cfg, name):
             for d in devices:
                 mark = "*" if d.get("appId") == current else " "
                 extra = ", ".join(_input_names(d)[2:])
-                conn = "" if d.get("connected") else "  (не подключён)"
+                conn = "" if d.get("connected") else "  (not connected)"
                 print(f"{mark} {d['id']:<8} {d.get('label', ''):<10} {extra}{conn}")
             return 0
         key = _norm(name)
         match = [d for d in devices if any(_norm(n) == key for n in _input_names(d))]
         if not match:
-            raise TVError(f"нет входа «{name}»; список: tv input")
+            raise TVError(f"no input '{name}'; list: tv input")
         c.request("ssap://tv/switchInput", {"inputId": match[0]["id"]})
-        print(f"вход: {match[0].get('label', match[0]['id'])}")
+        print(f"input: {match[0].get('label', match[0]['id'])}")
     finally:
         c.close()
     return 0
@@ -220,9 +221,9 @@ def app(cfg, name):
         match = ([a for a in apps if _norm(a.get("title")) == key or a["id"] == name]
                  or [a for a in apps if key in _norm(a.get("title"))])
         if not match:
-            raise TVError(f"нет приложения «{name}»; список: tv app")
+            raise TVError(f"no app '{name}'; list: tv app")
         c.request("ssap://system.launcher/launch", {"id": match[0]["id"]})
-        print(f"запущено: {match[0].get('title')}")
+        print(f"launched: {match[0].get('title')}")
     finally:
         c.close()
     return 0
@@ -232,7 +233,7 @@ def keys(cfg, names, delay):
     names = [n.upper() for n in names]
     bad = [n for n in names if n not in BUTTONS]
     if bad:
-        raise TVError(f"неизвестные кнопки: {' '.join(bad)}; список: tv key --list")
+        raise TVError(f"unknown buttons: {' '.join(bad)}; list: tv key --list")
     c = session(cfg)
     try:
         p = c.pointer()
@@ -258,10 +259,10 @@ REMOTE_KEYS = {
 }
 
 REMOTE_HELP = """\
-Пульт: ←↑→↓ — навигация, Enter/пробел — OK, Backspace/b — назад, h — домой,
-s — настройки, q — быстрые настройки, e — выход, i — инфо, +/- — громкость,
-m — без звука, p/P — play/pause, [ ] — каналы, r g y l — цветные, 0-9 — цифры.
-Ctrl+C или Esc — закрыть пульт."""
+Remote: ←↑→↓ navigate, Enter/space OK, Backspace/b back, h home,
+s settings, q quick settings, e exit, i info, +/- volume,
+m mute, p/P play/pause, [ ] channels, r g y l colour keys, 0-9 digits.
+Ctrl+C or Esc closes the remote."""
 
 
 def remote(cfg):
@@ -270,7 +271,7 @@ def remote(cfg):
     import tty
 
     if not sys.stdin.isatty():
-        raise TVError("tv remote работает только в терминале")
+        raise TVError("tv remote only works in a terminal")
     c = session(cfg)
     p = c.pointer()
     print(REMOTE_HELP)
@@ -303,30 +304,30 @@ def remote(cfg):
 # ---------------------------------------------------------------- cli
 
 def main(argv=None):
-    p = argparse.ArgumentParser(prog="tv", description="Управление LG webOS TV")
-    p.add_argument("--host", help="IP телевизора (запоминается в конфиге)")
-    p.add_argument("--mac", help="MAC телевизора (запоминается в конфиге)")
+    p = argparse.ArgumentParser(prog="tv", description="Control an LG webOS TV")
+    p.add_argument("--host", help="TV IP address (saved to config)")
+    p.add_argument("--mac", help="TV MAC address (saved to config)")
     sub = p.add_subparsers(dest="cmd", required=True)
-    on = sub.add_parser("on", help="включить (Wake-on-LAN)")
+    on = sub.add_parser("on", help="turn on (Wake-on-LAN)")
     on.add_argument("-w", "--wait", type=int, default=30, metavar="SEC",
-                    help="ждать включения, сек (0 — не ждать; по умолчанию 30)")
-    sub.add_parser("off", help="выключить")
-    sub.add_parser("status", help="включён ли (код выхода 0 — включён, 1 — нет)")
-    sub.add_parser("pair", help="сопряжение заново")
-    v = sub.add_parser("vol", help="громкость: tv vol | tv vol 20 | tv vol +5 | tv vol -5 | up | down")
+                    help="wait for the TV to turn on, seconds (0 = don't wait; default 30)")
+    sub.add_parser("off", help="turn off")
+    sub.add_parser("status", help="is it on (exit code 0 = on, 1 = off)")
+    sub.add_parser("pair", help="pair again")
+    v = sub.add_parser("vol", help="volume: tv vol | tv vol 20 | tv vol +5 | tv vol -5 | up | down")
     v.add_argument("value", nargs="?")
-    m = sub.add_parser("mute", help="без звука: tv mute [on|off] (без аргумента — переключить)")
+    m = sub.add_parser("mute", help="mute: tv mute [on|off] (no argument toggles)")
     m.add_argument("value", nargs="?", choices=("on", "off"))
-    i = sub.add_parser("input", help="входы: tv input (список) | tv input hdmi1 | tv input ps5")
+    i = sub.add_parser("input", help="inputs: tv input (list) | tv input hdmi1 | tv input ps5")
     i.add_argument("name", nargs="?")
-    a = sub.add_parser("app", help="приложения: tv app (список) | tv app youtube")
+    a = sub.add_parser("app", help="apps: tv app (list) | tv app youtube")
     a.add_argument("name", nargs="?")
-    k = sub.add_parser("key", help="кнопки пульта: tv key down down enter")
+    k = sub.add_parser("key", help="remote buttons: tv key down down enter")
     k.add_argument("names", nargs="*", metavar="KEY")
-    k.add_argument("--delay", type=float, default=0.3, help="пауза между кнопками, сек")
-    k.add_argument("--list", action="store_true", help="список кнопок")
-    sub.add_parser("remote", help="интерактивный пульт со стрелками в терминале")
-    t = sub.add_parser("msg", help="сообщение на экране: tv msg 'Выключусь через 5 минут'")
+    k.add_argument("--delay", type=float, default=0.3, help="pause between buttons, seconds")
+    k.add_argument("--list", action="store_true", help="list buttons")
+    sub.add_parser("remote", help="interactive remote with arrow keys in the terminal")
+    t = sub.add_parser("msg", help="on-screen message: tv msg 'Turning off in 5 minutes'")
     t.add_argument("text", nargs="+")
     args = p.parse_args(argv)
 
@@ -342,7 +343,7 @@ def main(argv=None):
             cfg["mac"] = args.mac
         save_config(cfg)
     if not cfg.get("host") or (args.cmd == "on" and not cfg.get("mac")):
-        print("tv: не задан адрес телевизора: tv --host IP --mac MAC status (запомнится)", file=sys.stderr)
+        print("tv: TV address not set: tv --host IP --mac MAC status (will be saved)", file=sys.stderr)
         return 2
 
     try:

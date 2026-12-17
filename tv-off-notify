@@ -7,7 +7,7 @@
 out=$(/home/sworld/.local/bin/tv off 2>&1)
 sleep 5
 st=$(/home/sworld/.local/bin/tv status 2>&1)
-msg="[ubnt02 tv] Таймер: $out. Статус: $st"
+msg="[ubnt02 tv] Sleep timer: $out. Status: $st"
 if [[ -n $TD_TELEGRAM_TOKEN && -n $TD_TELEGRAM_CHAT ]]; then
   curl -s -o /dev/null --max-time 15 "https://api.telegram.org/bot$TD_TELEGRAM_TOKEN/sendMessage" \
     --data-urlencode "chat_id=$TD_TELEGRAM_CHAT" --data-urlencode "text=$msg"

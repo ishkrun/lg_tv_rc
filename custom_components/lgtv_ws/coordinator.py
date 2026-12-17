@@ -120,11 +120,11 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
     async def async_command(self, fn: Callable[[WebOSClient], Any]) -> Any:
         """Выполнить команду в отдельном соединении и обновить состояние."""
         if not (self.data and self.data.on):
-            raise HomeAssistantError("Телевизор выключен")
+            raise HomeAssistantError("The TV is off")
         try:
             result = await self.hass.async_add_executor_job(self._run, fn)
         except (OSError, TVError) as err:
-            raise HomeAssistantError(f"Телевизор: {err}") from err
+            raise HomeAssistantError(f"TV: {err}") from err
         await self.async_request_refresh()
         return result
 
@@ -133,11 +133,11 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
 
     async def async_buttons(self, names: list[str], repeats: int = 1, delay: float = 0.4) -> None:
         if not (self.data and self.data.on):
-            raise HomeAssistantError("Телевизор выключен")
+            raise HomeAssistantError("The TV is off")
         try:
             await self.hass.async_add_executor_job(self._buttons, names, repeats, delay)
         except (OSError, TVError) as err:
-            raise HomeAssistantError(f"Телевизор: {err}") from err
+            raise HomeAssistantError(f"TV: {err}") from err
 
     async def async_turn_on(self) -> None:
         if self.data and self.data.on:
@@ -162,5 +162,5 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
                 self._run, lambda c: c.request("ssap://system/turnOff")
             )
         except (OSError, TVError) as err:
-            raise HomeAssistantError(f"Телевизор: {err}") from err
+            raise HomeAssistantError(f"TV: {err}") from err
         self.async_set_updated_data(replace(self.data, on=False))

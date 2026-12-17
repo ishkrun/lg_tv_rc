@@ -18,14 +18,14 @@ n=0
 while (( $(date +%s) < end )); do
   if [ "$($TV status 2>/dev/null)" = on ]; then
     n=$((n + 1))
-    $TV msg "Таймер сна: телевизор выключится через 15 секунд (до $until)" >/dev/null 2>&1
+    $TV msg "Sleep timer: the TV will turn off in 15 seconds (guard until $until)" >/dev/null 2>&1
     sleep 15
     if [ "$($TV status 2>/dev/null)" = on ]; then
       $TV off >/dev/null 2>&1
-      echo "$(date +%T) включили — выключил ($n)"
-      tg "Телевизор включили в $(date +%H:%M) — выключил снова (сторож до $until)"
+      echo "$(date +%T) turned on — turned it off again ($n)"
+      tg "The TV was turned on at $(date +%H:%M) — turned it off again (guard until $until)"
     fi
   fi
   sleep 30
 done
-echo "сторож закончил, повторных выключений: $n"
+echo "guard finished, repeated power-offs: $n"

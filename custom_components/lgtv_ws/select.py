@@ -37,5 +37,5 @@ class LGTVInputSelect(LGTVEntity, SelectEntity):
     async def async_select_option(self, option: str) -> None:
         dev = next((d for d in self.coordinator.data.inputs if input_name(d) == option), None)
         if dev is None:
-            raise ServiceValidationError(f"Нет входа «{option}»")
+            raise ServiceValidationError(f"No input '{option}'")
         await self.coordinator.async_request("ssap://tv/switchInput", {"inputId": dev["id"]})
