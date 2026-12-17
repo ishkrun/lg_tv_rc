@@ -33,16 +33,13 @@ def grid(cards, columns=3):
     return {"type": "grid", "columns": columns, "square": False, "cards": cards}
 
 
-def power(action, icon, name):
-    return {"type": "button", "name": name, "icon": icon, "icon_height": "36px", "show_state": False,
-            "tap_action": {"action": "perform-action", "perform_action": f"media_player.{action}",
-                           "target": {"entity_id": MP}}}
-
-
 remote = {"type": "vertical-stack", "cards": [
     {"type": "tile", "entity": MP, "name": "Телевизор", "vertical": False,
      "features": [{"type": "media-player-volume-slider"}]},
-    grid([power("turn_on", "mdi:power", "Вкл"), power("turn_off", "mdi:power-off", "Выкл")], 2),
+    # одна кнопка питания: подсвечена и «Вкл», когда ТВ работает; серая и «Выкл» — когда нет
+    {"type": "button", "entity": MP, "name": "Питание", "icon": "mdi:power", "icon_height": "48px",
+     "show_name": False, "show_state": True, "state_color": True,
+     "tap_action": {"action": "toggle"}, "hold_action": {"action": "more-info"}},
     {"type": "tile", "entity": f"select.{prefix}_input", "name": "Вход",
      "features": [{"type": "select-options"}]},
     # крестовина

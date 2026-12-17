@@ -17,30 +17,18 @@ views:
             vertical: false
             features:
               - type: media-player-volume-slider
-          - type: grid
-            columns: 2
-            square: false
-            cards:
-              - type: button
-                name: Вкл
-                icon: "mdi:power"
-                icon_height: 36px
-                show_state: false
-                tap_action:
-                  action: perform-action
-                  perform_action: media_player.turn_on
-                  target:
-                    entity_id: media_player.lg_tv
-              - type: button
-                name: Выкл
-                icon: "mdi:power-off"
-                icon_height: 36px
-                show_state: false
-                tap_action:
-                  action: perform-action
-                  perform_action: media_player.turn_off
-                  target:
-                    entity_id: media_player.lg_tv
+          - type: button
+            entity: media_player.lg_tv
+            name: Питание
+            icon: "mdi:power"
+            icon_height: 48px
+            show_name: false
+            show_state: true
+            state_color: true
+            tap_action:
+              action: toggle
+            hold_action:
+              action: more-info
           - type: tile
             entity: select.lg_tv_input
             name: Вход
