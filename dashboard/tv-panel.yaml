@@ -1,0 +1,148 @@
+# Панель «Телевизор» на весь экран — только встроенные карточки Home Assistant.
+# Как вставить: Настройки → Панели → Добавить панель → «Новая панель с нуля»,
+# открыть её → ✎ → ⋮ → «Редактор YAML» → заменить всё этим текстом → Сохранить.
+# Если телевизор назван не «LG TV», поправьте lg_tv в идентификаторах ниже.
+title: Телевизор
+views:
+- title: Телевизор
+  path: tv
+  icon: mdi:television
+  panel: true
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: tile
+      entity: media_player.lg_tv
+      name: Телевизор
+      vertical: false
+    - type: grid
+      columns: 2
+      square: false
+      cards:
+      - type: button
+        name: Включить
+        icon: mdi:power
+        icon_height: 56px
+        tap_action:
+          action: perform-action
+          perform_action: media_player.turn_on
+          target:
+            entity_id: media_player.lg_tv
+      - type: button
+        name: Выключить
+        icon: mdi:power-off
+        icon_height: 56px
+        tap_action:
+          action: perform-action
+          perform_action: media_player.turn_off
+          target:
+            entity_id: media_player.lg_tv
+    - type: tile
+      entity: select.lg_tv_input
+      name: Вход
+      icon: mdi:video-input-hdmi
+      features:
+      - type: select-options
+    - type: grid
+      columns: 3
+      square: false
+      cards:
+      - type: button
+        name: Назад
+        icon: mdi:arrow-u-left-top
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: BACK
+      - type: button
+        name: Вверх
+        icon: mdi:chevron-up
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: UP
+      - type: button
+        name: Домой
+        icon: mdi:home
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: HOME
+      - type: button
+        name: Влево
+        icon: mdi:chevron-left
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: LEFT
+      - type: button
+        name: OK
+        icon: mdi:checkbox-blank-circle
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: ENTER
+      - type: button
+        name: Вправо
+        icon: mdi:chevron-right
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: RIGHT
+      - type: button
+        name: Тише
+        icon: mdi:volume-minus
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: VOLUMEDOWN
+      - type: button
+        name: Вниз
+        icon: mdi:chevron-down
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: DOWN
+      - type: button
+        name: Громче
+        icon: mdi:volume-plus
+        icon_height: 72px
+        tap_action:
+          action: perform-action
+          perform_action: remote.send_command
+          target:
+            entity_id: remote.lg_tv_remote
+          data:
+            command: VOLUMEUP

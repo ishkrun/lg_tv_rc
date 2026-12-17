@@ -1,0 +1,12 @@
+{
+  "domain": "lgtv_ws",
+  "name": "LG webOS TV (ssap)",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://git02.paradit.ru/",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "version": "0.1.0"
+}

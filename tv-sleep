@@ -1,0 +1,54 @@
+#!/bin/bash
+# Таймер сна: предупреждения на экране ТВ, затем выключение и сообщение в Telegram.
+#   tv-sleep 30        — через 30 минут
+#   tv-sleep 23:15     — в 23:15 (сегодня; если время прошло — завтра)
+#   tv-sleep status    — что стоит
+#   tv-sleep cancel    — снять
+# Предупреждения: за 10, 5 и 1 минуту (те, что ещё в будущем).
+# После выключения 10 минут сторож (tv-guard): включили — выключит снова.
+set -e
+TV=/home/sworld/.local/bin/tv
+DIR=$(dirname "$(readlink -f "$0")")
+U=tv-sleep
+
+cancel() {
+  for t in $(systemctl --user list-units --all --plain --no-legend "$U-*.timer" | awk '{print $1}'); do
+    systemctl --user stop "$t" 2>/dev/null || true
+  done
+  systemctl --user stop "$U-guard.service" 2>/dev/null || true  # сторож, если уже идёт
+}
+
+case "${1:-}" in
+  ""|-h|--help) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+  status) systemctl --user list-timers "$U-*" --no-pager; exit 0 ;;
+  cancel) cancel; $TV msg "Выключение по таймеру отменено" >/dev/null 2>&1 || true; echo "снято"; exit 0 ;;
+esac
+
+now=$(date +%s)
+if [[ $1 =~ ^[0-9]+$ ]]; then
+  at=$(( now + $1 * 60 ))
+elif [[ $1 =~ ^[0-9]{1,2}:[0-9]{2}$ ]]; then
+  at=$(date -d "$1" +%s)
+  (( at <= now )) && at=$(date -d "tomorrow $1" +%s)
+else
+  echo "tv-sleep: минуты или ЧЧ:ММ, а не «$1»" >&2; exit 2
+fi
+
+cancel  # один таймер сна за раз
+hm=$(date -d "@$at" +%H:%M)
+cal() { date -d "@$1" '+%Y-%m-%d %H:%M:%S'; }
+
+for w in 10 5 1; do
+  t=$(( at - w * 60 ))
+  (( t > now + 5 )) || continue
+  case $w in 1) word="минуту";; *) word="минут";; esac
+  systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $t)" --unit="$U-warn$w" \
+    "$TV" msg "Телевизор выключится через $w $word ($hm)"
+done
+systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $at)" --unit="$U-off" "$DIR/tv-off-notify"
+# 10 минут после выключения: включили — выключить снова
+systemd-run --user --quiet --timer-property=AccuracySec=1s --on-calendar="$(cal $((at + 20)))" --unit="$U-guard" "$DIR/tv-guard" 10
+
+left=$(( (at - now + 59) / 60 ))
+$TV msg "Телевизор выключится в $hm" >/dev/null 2>&1 || true
+echo "выключу в $hm (через $left мин), на экране предупрежу, в Telegram сообщу"

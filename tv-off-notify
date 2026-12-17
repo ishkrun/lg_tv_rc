@@ -1,0 +1,15 @@
+#!/bin/bash
+# Выключить ТВ и сообщить в Telegram (бот терминала TD). Для отложенного запуска:
+#   systemd-run --user --on-active=30m ~/ai/tv/tv-off-notify
+# Переменные — как у claude-keeper: ~/.zshenv и Vault (vault-env.sh скринера).
+[ -f ~/.zshenv ] && . ~/.zshenv >/dev/null 2>&1
+[ -f ~/ai/TD/screener/deploy/vault-env.sh ] && . ~/ai/TD/screener/deploy/vault-env.sh >/dev/null 2>&1
+out=$(/home/sworld/.local/bin/tv off 2>&1)
+sleep 5
+st=$(/home/sworld/.local/bin/tv status 2>&1)
+msg="[ubnt02 tv] Таймер: $out. Статус: $st"
+if [[ -n $TD_TELEGRAM_TOKEN && -n $TD_TELEGRAM_CHAT ]]; then
+  curl -s -o /dev/null --max-time 15 "https://api.telegram.org/bot$TD_TELEGRAM_TOKEN/sendMessage" \
+    --data-urlencode "chat_id=$TD_TELEGRAM_CHAT" --data-urlencode "text=$msg"
+fi
+echo "$msg"

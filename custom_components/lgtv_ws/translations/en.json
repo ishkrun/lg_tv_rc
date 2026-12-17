@@ -1,0 +1,41 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "LG webOS TV",
+        "description": "The TV must be on. Then you will need to accept the connection on the TV screen.",
+        "data": {
+          "host": "IP address",
+          "mac": "MAC address (for Wake-on-LAN)",
+          "name": "Name"
+        }
+      },
+      "pair_failed": {
+        "title": "Pairing failed",
+        "description": "{error}\n\nPress Submit to try again and accept the request on the TV screen."
+      }
+    },
+    "progress": {
+      "pair": "Accept the connection request on the TV screen (waiting up to 60 seconds)."
+    },
+    "error": {
+      "cannot_connect": "TV is not reachable. Turn it on and check the IP address.",
+      "invalid_mac": "Invalid MAC address."
+    },
+    "abort": {
+      "already_configured": "This TV is already configured."
+    }
+  },
+  "entity": {
+    "remote": {
+      "remote": {
+        "name": "Remote"
+      }
+    },
+    "select": {
+      "input": {
+        "name": "Input"
+      }
+    }
+  }
+}

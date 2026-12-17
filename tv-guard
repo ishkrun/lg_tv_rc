@@ -1,0 +1,31 @@
+#!/bin/bash
+# Сторож после выключения: N минут (по умолчанию 10) раз в 30 с проверяет ТВ;
+# включили — предупреждает на экране и выключает снова, пишет в Telegram.
+#   tv-guard [минут]
+TV=/home/sworld/.local/bin/tv
+[ -f ~/.zshenv ] && . ~/.zshenv >/dev/null 2>&1
+[ -f ~/ai/TD/screener/deploy/vault-env.sh ] && . ~/ai/TD/screener/deploy/vault-env.sh >/dev/null 2>&1
+
+tg() {
+  [[ -n $TD_TELEGRAM_TOKEN && -n $TD_TELEGRAM_CHAT ]] || return 0
+  curl -s -o /dev/null --max-time 15 "https://api.telegram.org/bot$TD_TELEGRAM_TOKEN/sendMessage" \
+    --data-urlencode "chat_id=$TD_TELEGRAM_CHAT" --data-urlencode "text=[ubnt02 tv] $1"
+}
+
+end=$(( $(date +%s) + ${1:-10} * 60 ))
+until=$(date -d "@$end" +%H:%M)
+n=0
+while (( $(date +%s) < end )); do
+  if [ "$($TV status 2>/dev/null)" = on ]; then
+    n=$((n + 1))
+    $TV msg "Таймер сна: телевизор выключится через 15 секунд (до $until)" >/dev/null 2>&1
+    sleep 15
+    if [ "$($TV status 2>/dev/null)" = on ]; then
+      $TV off >/dev/null 2>&1
+      echo "$(date +%T) включили — выключил ($n)"
+      tg "Телевизор включили в $(date +%H:%M) — выключил снова (сторож до $until)"
+    fi
+  fi
+  sleep 30
+done
+echo "сторож закончил, повторных выключений: $n"
