@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "Televisores LG webOS encontrados",
+        "description": "Encontrados: {count}. Elige un televisor (debe estar encendido) y acepta la conexión en su pantalla.",
+        "data": {
+          "host": "Televisor"
+        }
+      },
+      "manual": {
         "title": "LG webOS TV",
         "description": "El televisor debe estar encendido. Después tendrás que aceptar la conexión en la pantalla del televisor. La dirección MAC se detecta automáticamente tras el emparejamiento; introdúcela solo si no se detecta.",
         "data": {
@@ -49,6 +56,13 @@
     "select": {
       "input": {
         "name": "Entrada"
+      }
+    }
+  },
+  "selector": {
+    "host": {
+      "options": {
+        "manual": "Introducir la dirección IP manualmente"
       }
     }
   }

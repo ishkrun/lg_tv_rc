@@ -15,6 +15,8 @@ from custom_components.lgtv_ws.const import DOMAIN
 MAC = "aa:bb:cc:dd:ee:ff"
 MP = "media_player.lg_tv"
 DATA = {"host": "192.0.2.10", "mac": MAC, "client_key": "KEY123"}
+WIFI = "11:22:33:44:55:66"
+NEW = {**DATA, "extra_macs": [WIFI]}  # после сопряжения: провод + Wi-Fi
 
 
 async def setup(hass: HomeAssistant) -> MockConfigEntry:
@@ -46,7 +48,7 @@ async def test_config_flow_pairs(hass: HomeAssistant, tv) -> None:
         result = await hass.config_entries.flow.async_configure(result["flow_id"])
     assert result["type"] is FlowResultType.CREATE_ENTRY, result
     assert result["title"] == "LG TV"
-    assert result["data"] == DATA
+    assert result["data"] == NEW
     assert result["result"].unique_id == MAC
 
 
@@ -155,13 +157,14 @@ async def test_config_flow_mac_from_tv(hass: HomeAssistant, tv) -> None:
     )
     result = await _finish_pairing(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY, result
-    assert result["data"] == DATA
+    assert result["data"] == NEW
     assert result["result"].unique_id == MAC
 
 
 async def test_config_flow_asks_mac(hass: HomeAssistant, tv) -> None:
     """ТВ не отдал MAC и в ARP его нет — спрашиваем."""
     tv.mac = None
+    tv.wifi_mac = None
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
@@ -197,7 +200,7 @@ async def test_ssdp_discovery(hass: HomeAssistant, tv) -> None:
     result = await _finish_pairing(hass, result)
     assert result["type"] is FlowResultType.CREATE_ENTRY, result
     assert result["title"] == "[LG] webOS TV UH750V"
-    assert result["data"] == DATA
+    assert result["data"] == NEW
     assert result["result"].unique_id == MAC
 
 
@@ -208,3 +211,54 @@ async def test_ssdp_already_configured(hass: HomeAssistant, tv) -> None:
     )
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "already_configured"
+
+
+async def test_user_picks_found_tv(hass: HomeAssistant, tv) -> None:
+    """«Добавить»: найденные ТВ — списком, выбрали — сопряжение."""
+    tv.found = {"192.0.2.10": "[LG] webOS TV UH75"}
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "user"
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "192.0.2.10"})
+    result = await _finish_pairing(hass, result)
+    assert result["type"] is FlowResultType.CREATE_ENTRY, result
+    assert result["title"] == "[LG] webOS TV UH75"
+    assert result["data"] == NEW
+
+
+async def test_user_pick_manual(hass: HomeAssistant, tv) -> None:
+    tv.found = {"192.0.2.10": "[LG] webOS TV UH75"}
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(result["flow_id"], {"host": "manual"})
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "manual"
+
+
+async def test_found_already_configured_hidden(hass: HomeAssistant, tv) -> None:
+    """Уже добавленный ТВ в списке не показываем — сразу ручной ввод."""
+    await setup(hass)
+    tv.found = {"192.0.2.10": "[LG] webOS TV UH75"}
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": config_entries.SOURCE_USER}
+    )
+    assert result["step_id"] == "manual"
+
+
+async def test_turn_on_wakes_all_macs(hass: HomeAssistant, tv) -> None:
+    from custom_components.lgtv_ws.const import DOMAIN as D
+
+    entry = MockConfigEntry(domain=D, title="LG TV", unique_id=MAC, data=NEW)
+    entry.add_to_hass(hass)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    await hass.services.async_call("media_player", "turn_off", {"entity_id": MP}, blocking=True)
+    sent = []
+    with (
+        patch("custom_components.lgtv_ws.coordinator.wake_on_lan",
+              lambda mac, host: (sent.append(mac), setattr(tv, "on", True))),
+        patch("custom_components.lgtv_ws.coordinator.asyncio.sleep"),
+    ):
+        await hass.services.async_call("media_player", "turn_on", {"entity_id": MP}, blocking=True)
+    assert MAC in sent and WIFI in sent

@@ -2,6 +2,13 @@
   "config": {
     "step": {
       "user": {
+        "title": "LG webOS TVs found",
+        "description": "Found: {count}. Choose a TV — it must be on; then accept the connection on its screen.",
+        "data": {
+          "host": "TV"
+        }
+      },
+      "manual": {
         "title": "LG webOS TV",
         "description": "The TV must be on. Then you will need to accept the connection on the TV screen. The MAC address is detected automatically after pairing; enter it only if that fails.",
         "data": {
@@ -49,6 +56,13 @@
     "select": {
       "input": {
         "name": "Input"
+      }
+    }
+  },
+  "selector": {
+    "host": {
+      "options": {
+        "manual": "Enter the IP address manually"
       }
     }
   }

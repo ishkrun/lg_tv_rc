@@ -12,6 +12,7 @@
   tv key KEY…                remote buttons (up down enter back home…)
   tv remote                  interactive remote with arrow keys
   tv msg TEXT                on-screen message
+  tv discover                find LG webOS TVs on the network
 
 No external dependencies. The webOS client is shared with the Home Assistant integration:
 custom_components/lgtv_ws/webos.py. Settings and client-key: ~/.config/tv/config.json.
@@ -25,7 +26,7 @@ import time
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)),
                                 "custom_components", "lgtv_ws"))
 from webos import (  # noqa: E402
-    BUTTONS, ON_STATES, TVError, WebOSClient, port_open, wake_on_lan,
+    BUTTONS, ON_STATES, TVError, WebOSClient, discover, port_open, wake_on_lan,
 )
 
 # Адрес и MAC — в ~/.config/tv/config.json (host, mac), или TV_HOST / TV_MAC, или --host / --mac.
@@ -88,9 +89,15 @@ def power_state(cfg):
     return "on" if state in ON_STATES else "standby"
 
 
+def wake(cfg):
+    """Wake-on-LAN на все MAC ТВ (провод и Wi-Fi: какой адаптер слушает — заранее не знаем)."""
+    for mac in [cfg["mac"], *cfg.get("extra_macs", [])]:
+        wake_on_lan(mac, cfg["host"])
+
+
 def turn_on(cfg, wait):
     for _ in range(3):
-        wake_on_lan(cfg["mac"], cfg["host"])
+        wake(cfg)
         time.sleep(0.2)
     if not wait:
         print("Wake-on-LAN sent")
@@ -100,7 +107,7 @@ def turn_on(cfg, wait):
         if power_state(cfg) == "on":  # в Active Standby порт открыт, но ТВ выключен
             print("TV is on")
             return 0
-        wake_on_lan(cfg["mac"], cfg["host"])
+        wake(cfg)
         time.sleep(2)
     print("The TV did not respond. Check the \"Turn on via Wi-Fi/LAN\" "
           "(Mobile TV On) setting on the TV.", file=sys.stderr)
@@ -327,9 +334,18 @@ def main(argv=None):
     k.add_argument("--delay", type=float, default=0.3, help="pause between buttons, seconds")
     k.add_argument("--list", action="store_true", help="list buttons")
     sub.add_parser("remote", help="interactive remote with arrow keys in the terminal")
+    sub.add_parser("discover", help="find LG webOS TVs on the network (they must be on)")
     t = sub.add_parser("msg", help="on-screen message: tv msg 'Turning off in 5 minutes'")
     t.add_argument("text", nargs="+")
     args = p.parse_args(argv)
+
+    if args.cmd == "discover":
+        found = discover()
+        for ip, name in sorted(found.items()):
+            print(f"{ip:<16} {name}")
+        if not found:
+            print("no LG webOS TVs found (are they on?)", file=sys.stderr)
+        return 0 if found else 1
 
     cfg = load_config()
     if DEFAULT_HOST and not cfg.get("host"):

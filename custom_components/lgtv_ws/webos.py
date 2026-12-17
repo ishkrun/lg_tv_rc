@@ -296,3 +296,65 @@ def wake_on_lan(mac, host):
         for addr in ("255.255.255.255", subnet_bcast):
             for port in (9, 7):
                 s.sendto(packet, (addr, port))
+
+
+# ---------------------------------------------------------------- поиск в сети
+
+SSDP_ST = "urn:lge-com:service:webos-second-screen:1"
+SSDP_ADDR = ("239.255.255.250", 1900)
+
+
+def _friendly_name(location, timeout):
+    """friendlyName из UPnP-описания устройства; None — если не прочиталось."""
+    import re
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen(location, timeout=timeout) as resp:
+            xml = resp.read(65536).decode("utf-8", "replace")
+    except (OSError, ValueError):
+        return None
+    m = re.search(r"<friendlyName>([^<]+)</friendlyName>", xml)
+    return m.group(1).strip() if m else None
+
+
+def discover(timeout=3.0):
+    """Найти телевизоры LG webOS в сети (SSDP M-SEARCH). Возвращает {ip: название}.
+
+    Отвечают включённые ТВ (и часть ТВ в режиме ожидания с включённым «Mobile TV On»).
+    """
+    msg = (
+        "M-SEARCH * HTTP/1.1\r\n"
+        f"HOST: {SSDP_ADDR[0]}:{SSDP_ADDR[1]}\r\n"
+        'MAN: "ssdp:discover"\r\n'
+        "MX: 2\r\n"
+        f"ST: {SSDP_ST}\r\n\r\n"
+    ).encode()
+    found = {}
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM, socket.IPPROTO_UDP) as s:
+        s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 2)
+        s.settimeout(0.5)
+        for _ in range(2):  # UDP теряется — шлём дважды
+            s.sendto(msg, SSDP_ADDR)
+        import time
+
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                data, (ip, _port) = s.recvfrom(4096)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            headers = {}
+            for line in data.decode("utf-8", "replace").split("\r\n")[1:]:
+                k, sep, v = line.partition(":")
+                if sep:
+                    headers[k.strip().lower()] = v.strip()
+            if SSDP_ST not in headers.get("st", "") or ip in found:
+                continue
+            found[ip] = headers.get("location")
+    return {
+        ip: (_friendly_name(loc, 2.0) if loc else None) or "LG webOS TV"
+        for ip, loc in found.items()
+    }

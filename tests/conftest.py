@@ -23,6 +23,8 @@ class FakeTV:
         self.buttons = []
         self.wol = 0
         self.mac = "AA:BB:CC:DD:EE:FF"  # что ТВ отдаёт в getinfo; None — не отдаёт
+        self.wifi_mac = "11:22:33:44:55:66"
+        self.found = {}  # что находит поиск в сети: {ip: название}
 
 
 class FakePointer:
@@ -69,8 +71,8 @@ def tv():
             if uri.endswith("listLaunchPoints"):
                 return {"launchPoints": APPS}
             if uri.endswith("connectionmanager/getinfo"):
-                return {"wiredInfo": {"state": "connected", "macAddress": tv.mac or ""},
-                        "wifiInfo": {"state": "disconnected"}}
+                return {"wiredInfo": {"macAddress": tv.mac or ""},
+                        "wifiInfo": {"macAddress": tv.wifi_mac or ""}}
             if uri == "ssap://system/turnOff":
                 tv.on = False
             if uri == "ssap://tv/switchInput":
@@ -95,6 +97,7 @@ def tv():
         patch(f"{p}.config_flow.port_open", lambda host: tv.reachable),
         patch(f"{p}.coordinator.wake_on_lan", wake),
         patch(f"{p}.config_flow._mac_from_arp", lambda host: None),
+        patch(f"{p}.config_flow.discover", lambda: dict(tv.found)),
     ):
         yield tv
 

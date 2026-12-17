@@ -13,7 +13,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .const import CONF_CLIENT_KEY, DOMAIN, LISTS_REFRESH, SCAN_INTERVAL, TURN_ON_WAIT
+from .const import CONF_CLIENT_KEY, CONF_EXTRA_MACS, DOMAIN, LISTS_REFRESH, SCAN_INTERVAL, TURN_ON_WAIT
 from .webos import ON_STATES, PairingRequired, TVError, WebOSClient, port_open, wake_on_lan
 
 _LOGGER = logging.getLogger(__name__)
@@ -53,6 +53,7 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
         )
         self.host: str = entry.data[CONF_HOST]
         self.mac: str = entry.data[CONF_MAC]
+        self.macs: list[str] = [self.mac, *entry.data.get(CONF_EXTRA_MACS, [])]
         self.client_key: str = entry.data[CONF_CLIENT_KEY]
         self._inputs: list[dict[str, Any]] = []
         self._apps: list[dict[str, Any]] = []
@@ -144,7 +145,8 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
             return
         deadline = time.monotonic() + TURN_ON_WAIT
         while time.monotonic() < deadline:
-            await self.hass.async_add_executor_job(wake_on_lan, self.mac, self.host)
+            for mac in self.macs:  # провод и Wi-Fi: какой адаптер слушает — заранее не знаем
+                await self.hass.async_add_executor_job(wake_on_lan, mac, self.host)
             await asyncio.sleep(2)
             await self.async_refresh()
             if self.data and self.data.on:

@@ -1,4 +1,5 @@
-"""Добавление ТВ: найден в сети (SSDP) или введён адрес → сопряжение (подтвердить на экране ТВ).
+"""Добавление ТВ: найден в сети (SSDP) или выбран из списка найденных, или введён адрес →
+сопряжение (подтвердить на экране ТВ).
 
 MAC для Wake-on-LAN вводить не обязательно: после сопряжения он берётся у телевизора,
 а если ТВ его не отдал — из ARP-таблицы Home Assistant. Не нашёлся — спросим.
@@ -15,19 +16,26 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_HOST, CONF_MAC, CONF_NAME
 from homeassistant.helpers.device_registry import format_mac
+from homeassistant.helpers.selector import (
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+)
 
 try:  # 2025.1+
     from homeassistant.helpers.service_info.ssdp import SsdpServiceInfo
 except ImportError:  # pragma: no cover - старые версии
     from homeassistant.components.ssdp import SsdpServiceInfo
 
-from .const import CONF_CLIENT_KEY, DEFAULT_NAME, DOMAIN, PAIRING_TIMEOUT
-from .webos import TVError, WebOSClient, port_open
+from .const import CONF_CLIENT_KEY, CONF_EXTRA_MACS, DEFAULT_NAME, DOMAIN, PAIRING_TIMEOUT
+from .webos import SSDP_ST, TVError, WebOSClient, discover, port_open
 
 _LOGGER = logging.getLogger(__name__)
 
 ATTR_UPNP_FRIENDLY_NAME = "friendlyName"
 ATTR_UPNP_UDN = "UDN"
+MANUAL = "manual"
 
 
 def _valid_mac(value: str | None) -> str | None:
@@ -37,18 +45,18 @@ def _valid_mac(value: str | None) -> str | None:
     return mac if mac.count(":") == 5 and mac != "00:00:00:00:00:00" else None
 
 
-def _mac_from_tv(client: WebOSClient) -> str | None:
-    """MAC из сетевых настроек ТВ (проводной или Wi-Fi — какой подключён)."""
+def _macs_from_tv(client: WebOSClient) -> list[str]:
+    """MAC адаптеров ТВ: сначала проводной, затем Wi-Fi (какой подключён, ТВ не говорит)."""
     try:
         info = client.request("ssap://com.webos.service.connectionmanager/getinfo")
     except (OSError, TVError):
-        return None
+        return []
+    macs = []
     for key in ("wiredInfo", "wifiInfo"):
-        part = info.get(key) or {}
-        mac = _valid_mac(part.get("macAddress"))
-        if mac:
-            return mac
-    return None
+        mac = _valid_mac((info.get(key) or {}).get("macAddress"))
+        if mac and mac not in macs:
+            macs.append(mac)
+    return macs
 
 
 def _mac_from_arp(host: str) -> str | None:
@@ -65,11 +73,18 @@ def _mac_from_arp(host: str) -> str | None:
     return None
 
 
-def _pair(host: str) -> tuple[str, str | None]:
+def _pair(host: str) -> tuple[str, list[str]]:
+    """client-key и MAC ТВ: проводной первым (он и будет unique_id), затем Wi-Fi, затем из ARP.
+
+    Wake-on-LAN шлётся на все: UH75 в сети по Wi-Fi, а просыпается от пакета на проводной MAC.
+    """
     with WebOSClient(host, timeout=10) as client:
         key = client.register(pairing_timeout=PAIRING_TIMEOUT)
-        mac = _mac_from_tv(client)
-    return key, mac or _mac_from_arp(host)
+        macs = _macs_from_tv(client)
+    arp = _mac_from_arp(host)
+    if arp and arp not in macs:
+        macs.append(arp)
+    return key, macs
 
 
 class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
@@ -77,8 +92,9 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
-        self._pair_task: asyncio.Task[tuple[str, str | None]] | None = None
+        self._pair_task: asyncio.Task[tuple[str, list[str]]] | None = None
         self._pair_error: str | None = None
+        self._found: dict[str, str] = {}
 
     # ------------------------------------------------------------ найден в сети
 
@@ -109,9 +125,63 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
         )
 
-    # ------------------------------------------------------------ вручную
+    # ------------------------------------------------------------ «Добавить»: поиск в сети
+
+    async def _async_find_tvs(self) -> dict[str, str]:
+        """{ip: название} — из находок SSDP Home Assistant и своего M-SEARCH, без уже добавленных."""
+        found: dict[str, str] = {}
+        try:
+            from homeassistant.components import ssdp
+
+            for info in await ssdp.async_get_discovery_info_by_st(self.hass, SSDP_ST):
+                host = urlparse(info.ssdp_location or "").hostname
+                if host:
+                    found[host] = ((info.upnp or {}).get(ATTR_UPNP_FRIENDLY_NAME) or DEFAULT_NAME).strip()
+        except Exception:  # noqa: BLE001 - ssdp не загружен или другая версия HA
+            _LOGGER.debug("Находки SSDP Home Assistant недоступны", exc_info=True)
+        try:
+            for host, name in (await self.hass.async_add_executor_job(discover)).items():
+                found.setdefault(host, name)
+        except OSError as err:
+            _LOGGER.debug("Поиск ТВ в сети не удался: %s", err)
+        configured = {e.data.get(CONF_HOST) for e in self._async_current_entries(include_ignore=False)}
+        return {h: n for h, n in found.items() if h not in configured}
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        if user_input is None:
+            self._found = await self._async_find_tvs()
+            if not self._found:
+                return await self.async_step_manual()
+        elif user_input[CONF_HOST] != MANUAL:
+            host = user_input[CONF_HOST]
+            self._data = {CONF_HOST: host, CONF_NAME: self._found.get(host, DEFAULT_NAME)}
+            self._async_abort_entries_match({CONF_HOST: host})
+            if await self.hass.async_add_executor_job(port_open, host):
+                return await self.async_step_pair()
+            return self._pick_form({"base": "cannot_connect"})
+        else:
+            return await self.async_step_manual()
+        return self._pick_form({})
+
+    def _pick_form(self, errors: dict[str, str]) -> ConfigFlowResult:
+        options = [SelectOptionDict(value=h, label=f"{n} ({h})") for h, n in self._found.items()]
+        options.append(SelectOptionDict(value=MANUAL, label=MANUAL))  # подпись — из перевода
+        return self.async_show_form(
+            step_id="user",
+            data_schema=vol.Schema({
+                vol.Required(CONF_HOST, default=next(iter(self._found))): SelectSelector(
+                    SelectSelectorConfig(
+                        options=options, mode=SelectSelectorMode.LIST, translation_key="host"
+                    )
+                ),
+            }),
+            description_placeholders={"count": str(len(self._found))},
+            errors=errors,
+        )
+
+    # ------------------------------------------------------------ вручную
+
+    async def async_step_manual(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         errors: dict[str, str] = {}
         if user_input is not None:
             host = user_input[CONF_HOST].strip()
@@ -133,7 +203,7 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
                     return await self.async_step_pair()
 
         return self.async_show_form(
-            step_id="user",
+            step_id="manual",
             data_schema=self.add_suggested_values_to_schema(
                 vol.Schema({
                     vol.Required(CONF_HOST): str,
@@ -147,7 +217,7 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
 
     # ------------------------------------------------------------ сопряжение
 
-    async def _async_pair(self) -> tuple[str, str | None]:
+    async def _async_pair(self) -> tuple[str, list[str]]:
         return await self.hass.async_add_executor_job(_pair, self._data[CONF_HOST])
 
     async def async_step_pair(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -158,7 +228,7 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
                 step_id="pair", progress_action="pair", progress_task=self._pair_task
             )
         try:
-            key, mac = self._pair_task.result()
+            key, macs = self._pair_task.result()
         except (OSError, TVError) as err:
             _LOGGER.warning("Сопряжение с %s не удалось: %s", self._data[CONF_HOST], err)
             self._pair_error = str(err)
@@ -166,8 +236,11 @@ class LGTVConfigFlow(ConfigFlow, domain=DOMAIN):
         finally:
             self._pair_task = None
         self._data[CONF_CLIENT_KEY] = key
-        if mac and CONF_MAC not in self._data:
-            self._data[CONF_MAC] = mac
+        if CONF_MAC not in self._data and macs:
+            self._data[CONF_MAC] = macs[0]
+        extra = [m for m in macs if m != self._data.get(CONF_MAC)]
+        if extra:
+            self._data[CONF_EXTRA_MACS] = extra
         return self.async_show_progress_done(
             next_step_id="finish" if CONF_MAC in self._data else "mac"
         )

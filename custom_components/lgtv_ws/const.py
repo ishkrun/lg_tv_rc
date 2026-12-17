@@ -4,6 +4,7 @@ from datetime import timedelta
 DOMAIN = "lgtv_ws"
 CONF_CLIENT_KEY = "client_key"
 DEFAULT_NAME = "LG TV"
+CONF_EXTRA_MACS = "extra_macs"  # другие MAC ТВ (Wi-Fi/провод) — Wake-on-LAN шлём на все
 
 SCAN_INTERVAL = timedelta(seconds=10)
 LISTS_REFRESH = timedelta(minutes=10)  # как часто перечитывать входы и приложения
