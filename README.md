@@ -46,7 +46,13 @@ tv-sleep cancel    снять (и сторожа)
 | `select.lg_tv_input` | выбор входа: HDMI1 (PS5), HDMI2… |
 | `remote.lg_tv_remote` | кнопки пульта: `remote.send_command` с `UP DOWN LEFT RIGHT OK BACK HOME …` |
 
-### Установка
+### Установка через HACS
+
+1. HACS → ⋮ → Пользовательские репозитории → `https://github.com/ishkrun/lg_tv_rc`, тип «Integration» → Добавить.
+2. Найти «LG webOS TV (ssap)» → Скачать → перезапустить Home Assistant.
+3. Дальше — с шага 2 ниже.
+
+### Установка вручную
 
 1. Скопировать папку `custom_components/lgtv_ws` в `/config/custom_components/` Home Assistant
    (или распаковать туда `dist/lgtv_ws.zip`) и перезапустить Home Assistant.
