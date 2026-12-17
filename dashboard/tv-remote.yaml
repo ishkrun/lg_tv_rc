@@ -1,0 +1,292 @@
+# Пульт телевизора — встроенные карточки Home Assistant, кнопки интеграции lgtv_ws.
+# Сделано dashboard/make-remote.py; другой телевизор: python3 dashboard/make-remote.py PREFIX
+# Вставить: Настройки → Панели → Добавить панель → «Новая панель с нуля» → открыть → ✎ → ⋮ →
+# «Редактор YAML» → заменить всё этим текстом → Сохранить.
+title: Пульт
+views:
+  - title: Пульт
+    path: remote
+    icon: "mdi:remote-tv"
+    type: sidebar
+    cards:
+      - type: vertical-stack
+        cards:
+          - type: tile
+            entity: media_player.lg_tv
+            name: Телевизор
+            vertical: false
+            features:
+              - type: media-player-volume-slider
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: button
+                name: Вкл
+                icon: "mdi:power"
+                icon_height: 36px
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: media_player.turn_on
+                  target:
+                    entity_id: media_player.lg_tv
+              - type: button
+                name: Выкл
+                icon: "mdi:power-off"
+                icon_height: 36px
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: media_player.turn_off
+                  target:
+                    entity_id: media_player.lg_tv
+          - type: tile
+            entity: select.lg_tv_input
+            name: Вход
+            features:
+              - type: select-options
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: button
+                entity: button.lg_tv_back
+                icon: "mdi:arrow-u-left-top"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_back
+                name: Назад
+              - type: button
+                entity: button.lg_tv_up
+                icon: "mdi:chevron-up"
+                icon_height: 64px
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_up
+              - type: button
+                entity: button.lg_tv_home
+                icon: "mdi:home"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_home
+                name: Домой
+              - type: button
+                entity: button.lg_tv_left
+                icon: "mdi:chevron-left"
+                icon_height: 64px
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_left
+              - type: button
+                entity: button.lg_tv_ok
+                icon: "mdi:circle-double"
+                icon_height: 56px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_ok
+                name: OK
+              - type: button
+                entity: button.lg_tv_right
+                icon: "mdi:chevron-right"
+                icon_height: 64px
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_right
+              - type: button
+                entity: button.lg_tv_settings
+                icon: "mdi:cog"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_settings
+                name: Настройки
+              - type: button
+                entity: button.lg_tv_down
+                icon: "mdi:chevron-down"
+                icon_height: 64px
+                show_name: false
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_down
+              - type: button
+                entity: button.lg_tv_exit
+                icon: "mdi:exit-to-app"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_exit
+                name: Выход
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: button
+                entity: button.lg_tv_volume_up
+                icon: "mdi:volume-plus"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_volume_up
+                name: Громче
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_volume_up
+              - type: button
+                entity: button.lg_tv_mute
+                icon: "mdi:volume-mute"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_mute
+                name: Без звука
+              - type: button
+                entity: button.lg_tv_channel_up
+                icon: "mdi:chevron-double-up"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_channel_up
+                name: Канал +
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_channel_up
+              - type: button
+                entity: button.lg_tv_volume_down
+                icon: "mdi:volume-minus"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_volume_down
+                name: Тише
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_volume_down
+              - type: button
+                entity: button.lg_tv_info
+                icon: "mdi:information-outline"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_info
+                name: Инфо
+              - type: button
+                entity: button.lg_tv_channel_down
+                icon: "mdi:chevron-double-down"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_channel_down
+                name: Канал −
+                hold_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_channel_down
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: button
+                entity: button.lg_tv_play
+                icon: "mdi:play"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_play
+                name: Пуск
+              - type: button
+                entity: button.lg_tv_pause
+                icon: "mdi:pause"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_pause
+                name: Пауза
+              - type: button
+                entity: button.lg_tv_quick_settings
+                icon: "mdi:tune"
+                icon_height: 44px
+                show_name: true
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: button.press
+                  target:
+                    entity_id: button.lg_tv_quick_settings
+                name: Быстрые
