@@ -46,6 +46,7 @@ tv-sleep cancel    снять (и сторожа)
 | `media_player.lg_tv` | вкл (Wake-on-LAN) / выкл, громкость, без звука, источник (входы и приложения) |
 | `select.lg_tv_input` | выбор входа: HDMI1 (PS5), HDMI2… |
 | `remote.lg_tv_remote` | кнопки пульта: `remote.send_command` с `UP DOWN LEFT RIGHT OK BACK HOME …` |
+| `button.lg_tv_*` | кнопки пульта по одной: стрелки, OK, Назад, Домой, Выход, Настройки, Инфо, громкость, каналы, Play/Pause; цифры, цветные и перемотка — выключены по умолчанию, включаются в списке сущностей |
 
 ### Установка через HACS
 

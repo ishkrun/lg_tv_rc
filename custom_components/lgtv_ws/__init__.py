@@ -6,7 +6,7 @@ from homeassistant.core import HomeAssistant
 
 from .coordinator import LGTVConfigEntry, LGTVCoordinator
 
-PLATFORMS = [Platform.MEDIA_PLAYER, Platform.REMOTE, Platform.SELECT]
+PLATFORMS = [Platform.BUTTON, Platform.MEDIA_PLAYER, Platform.REMOTE, Platform.SELECT]
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: LGTVConfigEntry) -> bool:

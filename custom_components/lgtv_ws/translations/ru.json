@@ -48,6 +48,122 @@
     "flow_title": "{name}"
   },
   "entity": {
+    "button": {
+      "up": {
+        "name": "Вверх"
+      },
+      "down": {
+        "name": "Вниз"
+      },
+      "left": {
+        "name": "Влево"
+      },
+      "right": {
+        "name": "Вправо"
+      },
+      "ok": {
+        "name": "OK"
+      },
+      "back": {
+        "name": "Назад"
+      },
+      "home": {
+        "name": "Домой"
+      },
+      "exit": {
+        "name": "Выход"
+      },
+      "settings": {
+        "name": "Настройки"
+      },
+      "quick_settings": {
+        "name": "Быстрые настройки"
+      },
+      "info": {
+        "name": "Инфо"
+      },
+      "volume_up": {
+        "name": "Громче"
+      },
+      "volume_down": {
+        "name": "Тише"
+      },
+      "mute": {
+        "name": "Без звука"
+      },
+      "channel_up": {
+        "name": "Канал +"
+      },
+      "channel_down": {
+        "name": "Канал −"
+      },
+      "play": {
+        "name": "Воспроизведение"
+      },
+      "pause": {
+        "name": "Пауза"
+      },
+      "stop": {
+        "name": "Стоп"
+      },
+      "rewind": {
+        "name": "Перемотка назад"
+      },
+      "fast_forward": {
+        "name": "Перемотка вперёд"
+      },
+      "input_hub": {
+        "name": "Входы"
+      },
+      "channel_list": {
+        "name": "Список каналов"
+      },
+      "guide": {
+        "name": "Телегид"
+      },
+      "red": {
+        "name": "Красная"
+      },
+      "green": {
+        "name": "Зелёная"
+      },
+      "yellow": {
+        "name": "Жёлтая"
+      },
+      "blue": {
+        "name": "Синяя"
+      },
+      "digit_0": {
+        "name": "0"
+      },
+      "digit_1": {
+        "name": "1"
+      },
+      "digit_2": {
+        "name": "2"
+      },
+      "digit_3": {
+        "name": "3"
+      },
+      "digit_4": {
+        "name": "4"
+      },
+      "digit_5": {
+        "name": "5"
+      },
+      "digit_6": {
+        "name": "6"
+      },
+      "digit_7": {
+        "name": "7"
+      },
+      "digit_8": {
+        "name": "8"
+      },
+      "digit_9": {
+        "name": "9"
+      }
+    },
     "remote": {
       "remote": {
         "name": "Пульт"

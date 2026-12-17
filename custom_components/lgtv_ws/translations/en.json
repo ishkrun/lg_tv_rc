@@ -48,6 +48,122 @@
     "flow_title": "{name}"
   },
   "entity": {
+    "button": {
+      "up": {
+        "name": "Up"
+      },
+      "down": {
+        "name": "Down"
+      },
+      "left": {
+        "name": "Left"
+      },
+      "right": {
+        "name": "Right"
+      },
+      "ok": {
+        "name": "OK"
+      },
+      "back": {
+        "name": "Back"
+      },
+      "home": {
+        "name": "Home"
+      },
+      "exit": {
+        "name": "Exit"
+      },
+      "settings": {
+        "name": "Settings"
+      },
+      "quick_settings": {
+        "name": "Quick settings"
+      },
+      "info": {
+        "name": "Info"
+      },
+      "volume_up": {
+        "name": "Volume up"
+      },
+      "volume_down": {
+        "name": "Volume down"
+      },
+      "mute": {
+        "name": "Mute"
+      },
+      "channel_up": {
+        "name": "Channel up"
+      },
+      "channel_down": {
+        "name": "Channel down"
+      },
+      "play": {
+        "name": "Play"
+      },
+      "pause": {
+        "name": "Pause"
+      },
+      "stop": {
+        "name": "Stop"
+      },
+      "rewind": {
+        "name": "Rewind"
+      },
+      "fast_forward": {
+        "name": "Fast forward"
+      },
+      "input_hub": {
+        "name": "Inputs"
+      },
+      "channel_list": {
+        "name": "Channel list"
+      },
+      "guide": {
+        "name": "Guide"
+      },
+      "red": {
+        "name": "Red"
+      },
+      "green": {
+        "name": "Green"
+      },
+      "yellow": {
+        "name": "Yellow"
+      },
+      "blue": {
+        "name": "Blue"
+      },
+      "digit_0": {
+        "name": "0"
+      },
+      "digit_1": {
+        "name": "1"
+      },
+      "digit_2": {
+        "name": "2"
+      },
+      "digit_3": {
+        "name": "3"
+      },
+      "digit_4": {
+        "name": "4"
+      },
+      "digit_5": {
+        "name": "5"
+      },
+      "digit_6": {
+        "name": "6"
+      },
+      "digit_7": {
+        "name": "7"
+      },
+      "digit_8": {
+        "name": "8"
+      },
+      "digit_9": {
+        "name": "9"
+      }
+    },
     "remote": {
       "remote": {
         "name": "Remote"

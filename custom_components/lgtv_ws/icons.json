@@ -1,0 +1,130 @@
+{
+  "entity": {
+    "button": {
+      "up": {
+        "default": "mdi:arrow-up-bold"
+      },
+      "down": {
+        "default": "mdi:arrow-down-bold"
+      },
+      "left": {
+        "default": "mdi:arrow-left-bold"
+      },
+      "right": {
+        "default": "mdi:arrow-right-bold"
+      },
+      "ok": {
+        "default": "mdi:checkbox-blank-circle-outline"
+      },
+      "back": {
+        "default": "mdi:arrow-u-left-top"
+      },
+      "home": {
+        "default": "mdi:home"
+      },
+      "exit": {
+        "default": "mdi:exit-to-app"
+      },
+      "settings": {
+        "default": "mdi:cog"
+      },
+      "quick_settings": {
+        "default": "mdi:tune"
+      },
+      "info": {
+        "default": "mdi:information-outline"
+      },
+      "volume_up": {
+        "default": "mdi:volume-plus"
+      },
+      "volume_down": {
+        "default": "mdi:volume-minus"
+      },
+      "mute": {
+        "default": "mdi:volume-mute"
+      },
+      "channel_up": {
+        "default": "mdi:arrow-up-box"
+      },
+      "channel_down": {
+        "default": "mdi:arrow-down-box"
+      },
+      "play": {
+        "default": "mdi:play"
+      },
+      "pause": {
+        "default": "mdi:pause"
+      },
+      "stop": {
+        "default": "mdi:stop"
+      },
+      "rewind": {
+        "default": "mdi:rewind"
+      },
+      "fast_forward": {
+        "default": "mdi:fast-forward"
+      },
+      "input_hub": {
+        "default": "mdi:video-input-hdmi"
+      },
+      "channel_list": {
+        "default": "mdi:format-list-bulleted"
+      },
+      "guide": {
+        "default": "mdi:television-guide"
+      },
+      "red": {
+        "default": "mdi:circle"
+      },
+      "green": {
+        "default": "mdi:circle"
+      },
+      "yellow": {
+        "default": "mdi:circle"
+      },
+      "blue": {
+        "default": "mdi:circle"
+      },
+      "digit_0": {
+        "default": "mdi:numeric-0"
+      },
+      "digit_1": {
+        "default": "mdi:numeric-1"
+      },
+      "digit_2": {
+        "default": "mdi:numeric-2"
+      },
+      "digit_3": {
+        "default": "mdi:numeric-3"
+      },
+      "digit_4": {
+        "default": "mdi:numeric-4"
+      },
+      "digit_5": {
+        "default": "mdi:numeric-5"
+      },
+      "digit_6": {
+        "default": "mdi:numeric-6"
+      },
+      "digit_7": {
+        "default": "mdi:numeric-7"
+      },
+      "digit_8": {
+        "default": "mdi:numeric-8"
+      },
+      "digit_9": {
+        "default": "mdi:numeric-9"
+      }
+    },
+    "select": {
+      "input": {
+        "default": "mdi:video-input-hdmi"
+      }
+    },
+    "remote": {
+      "remote": {
+        "default": "mdi:remote-tv"
+      }
+    }
+  }
+}

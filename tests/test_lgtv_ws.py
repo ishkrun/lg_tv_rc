@@ -262,3 +262,20 @@ async def test_turn_on_wakes_all_macs(hass: HomeAssistant, tv) -> None:
     ):
         await hass.services.async_call("media_player", "turn_on", {"entity_id": MP}, blocking=True)
     assert MAC in sent and WIFI in sent
+
+
+async def test_buttons(hass: HomeAssistant, tv) -> None:
+    """Кнопки пульта: основные включены и жмутся, редкие выключены по умолчанию."""
+    await setup(hass)
+    await hass.services.async_call("button", "press", {"entity_id": "button.lg_tv_ok"}, blocking=True)
+    await hass.services.async_call("button", "press", {"entity_id": "button.lg_tv_right"}, blocking=True)
+    assert tv.buttons == ["ENTER", "RIGHT"]
+    assert hass.states.get("button.lg_tv_volume_up") is not None
+    reg = er.async_get(hass)
+    red = reg.async_get("button.lg_tv_red")
+    assert red is not None and red.disabled_by is not None
+    assert hass.states.get("button.lg_tv_red") is None
+    tv.on = False
+    await hass.config_entries.async_reload(next(iter(hass.config_entries.async_entries(DOMAIN))).entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("button.lg_tv_ok").state == "unavailable"

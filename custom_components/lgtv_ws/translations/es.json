@@ -48,6 +48,122 @@
     "flow_title": "{name}"
   },
   "entity": {
+    "button": {
+      "up": {
+        "name": "Arriba"
+      },
+      "down": {
+        "name": "Abajo"
+      },
+      "left": {
+        "name": "Izquierda"
+      },
+      "right": {
+        "name": "Derecha"
+      },
+      "ok": {
+        "name": "OK"
+      },
+      "back": {
+        "name": "Atrás"
+      },
+      "home": {
+        "name": "Inicio"
+      },
+      "exit": {
+        "name": "Salir"
+      },
+      "settings": {
+        "name": "Ajustes"
+      },
+      "quick_settings": {
+        "name": "Ajustes rápidos"
+      },
+      "info": {
+        "name": "Info"
+      },
+      "volume_up": {
+        "name": "Subir volumen"
+      },
+      "volume_down": {
+        "name": "Bajar volumen"
+      },
+      "mute": {
+        "name": "Silencio"
+      },
+      "channel_up": {
+        "name": "Canal +"
+      },
+      "channel_down": {
+        "name": "Canal −"
+      },
+      "play": {
+        "name": "Reproducir"
+      },
+      "pause": {
+        "name": "Pausa"
+      },
+      "stop": {
+        "name": "Detener"
+      },
+      "rewind": {
+        "name": "Rebobinar"
+      },
+      "fast_forward": {
+        "name": "Avance rápido"
+      },
+      "input_hub": {
+        "name": "Entradas"
+      },
+      "channel_list": {
+        "name": "Lista de canales"
+      },
+      "guide": {
+        "name": "Guía"
+      },
+      "red": {
+        "name": "Rojo"
+      },
+      "green": {
+        "name": "Verde"
+      },
+      "yellow": {
+        "name": "Amarillo"
+      },
+      "blue": {
+        "name": "Azul"
+      },
+      "digit_0": {
+        "name": "0"
+      },
+      "digit_1": {
+        "name": "1"
+      },
+      "digit_2": {
+        "name": "2"
+      },
+      "digit_3": {
+        "name": "3"
+      },
+      "digit_4": {
+        "name": "4"
+      },
+      "digit_5": {
+        "name": "5"
+      },
+      "digit_6": {
+        "name": "6"
+      },
+      "digit_7": {
+        "name": "7"
+      },
+      "digit_8": {
+        "name": "8"
+      },
+      "digit_9": {
+        "name": "9"
+      }
+    },
     "remote": {
       "remote": {
         "name": "Mando"

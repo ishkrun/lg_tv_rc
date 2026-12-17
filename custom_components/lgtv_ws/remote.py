@@ -43,7 +43,7 @@ class LGTVRemote(LGTVEntity, RemoteEntity):
         names = [BUTTON_ALIASES.get(c.upper(), c.upper()) for c in command]
         if bad := [n for n in names if n not in BUTTONS]:
             raise ServiceValidationError(
-                f"Неизвестные кнопки: {', '.join(bad)}. Доступны: {', '.join(BUTTONS)}"
+                f"Unknown buttons: {', '.join(bad)}. Available: {', '.join(BUTTONS)}"
             )
         await self.coordinator.async_buttons(
             names,
