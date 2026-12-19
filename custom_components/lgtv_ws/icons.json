@@ -119,11 +119,30 @@
     "select": {
       "input": {
         "default": "mdi:video-input-hdmi"
+      },
+      "sleep_timer": {
+        "default": "mdi:timer-outline",
+        "state": {
+          "off": "mdi:timer-off-outline"
+        }
       }
     },
     "remote": {
       "remote": {
         "default": "mdi:remote-tv"
+      }
+    },
+    "sensor": {
+      "sleep_end": {
+        "default": "mdi:timer-sand"
+      }
+    },
+    "switch": {
+      "sleep_guard": {
+        "default": "mdi:shield-moon",
+        "state": {
+          "off": "mdi:shield-off-outline"
+        }
       }
     }
   }

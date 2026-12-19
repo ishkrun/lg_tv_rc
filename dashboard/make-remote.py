@@ -64,6 +64,14 @@ remote = {"type": "vertical-stack", "cards": [
         btn("play", "mdi:play", "Пуск"), btn("pause", "mdi:pause", "Пауза"),
         btn("quick_settings", "mdi:tune", "Быстрые"),
     ]),
+    # таймер сна: время — кнопками; галка «сторож» — не давать включить 10 мин после выключения
+    {"type": "tile", "entity": f"select.{prefix}_sleep_timer", "name": "Таймер сна",
+     "features": [{"type": "select-options"}]},
+    grid([
+        {"type": "tile", "entity": f"switch.{prefix}_sleep_guard", "name": "Сторож 10 мин",
+         "tap_action": {"action": "toggle"}},
+        {"type": "tile", "entity": f"sensor.{prefix}_sleep_timer_ends", "name": "Выключится"},
+    ], 2),
 ]}
 
 dashboard = {"title": "Пульт", "views": [

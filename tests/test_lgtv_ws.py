@@ -29,7 +29,11 @@ async def setup(hass: HomeAssistant) -> MockConfigEntry:
 
 def ids(hass, entry):
     reg = er.async_get(hass)
-    return {e.domain: e.entity_id for e in er.async_entries_for_config_entry(reg, entry.entry_id)}
+    return {
+        e.domain: e.entity_id
+        for e in er.async_entries_for_config_entry(reg, entry.entry_id)
+        if "sleep" not in e.entity_id
+    }
 
 
 async def test_config_flow_pairs(hass: HomeAssistant, tv) -> None:
@@ -279,3 +283,86 @@ async def test_buttons(hass: HomeAssistant, tv) -> None:
     await hass.config_entries.async_reload(next(iter(hass.config_entries.async_entries(DOMAIN))).entry_id)
     await hass.async_block_till_done()
     assert hass.states.get("button.lg_tv_ok").state == "unavailable"
+
+
+def _later(hass, **delta):
+    """Сработать таймерам, назначенным не позже чем через delta от настоящего момента."""
+    from datetime import timedelta
+
+    from homeassistant.util import dt as dt_util
+    from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(**delta))
+
+
+async def _poll(hass):
+    """Очередной опрос ТВ (как по расписанию)."""
+    await hass.config_entries.async_entries(DOMAIN)[0].runtime_data.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def test_sleep_timer(hass: HomeAssistant, tv) -> None:
+    """Таймер сна без сторожа: через 15 мин выключает; повторное включение не трогает."""
+    entry = await setup(hass)
+    e = ids(hass, entry)
+    sel = "select.lg_tv_sleep_timer"
+    await hass.services.async_call("select", "select_option", {"entity_id": sel, "option": "15"}, blocking=True)
+    assert hass.states.get(sel).state == "15"
+    assert hass.states.get("sensor.lg_tv_sleep_timer_ends").state not in ("unknown", "unavailable")
+    assert any(u.endswith("createToast") for u, _ in tv.requests)
+
+    _later(hass, minutes=15, seconds=1)
+    await hass.async_block_till_done()
+    assert ("ssap://system/turnOff", None) in tv.requests
+    assert hass.states.get(e["media_player"]).state == "off"
+    assert hass.states.get(sel).state == "off"
+
+    tv.requests.clear()
+    tv.on = True
+    await _poll(hass)
+    _later(hass, seconds=30)
+    await hass.async_block_till_done()
+    assert ("ssap://system/turnOff", None) not in tv.requests
+    assert hass.states.get(e["media_player"]).state == "on"
+
+
+async def test_sleep_timer_guard(hass: HomeAssistant, tv) -> None:
+    """Со сторожем: включили после таймера — через 15 с снова выключает; после 10 мин — нет."""
+    await setup(hass)
+    await hass.services.async_call("switch", "turn_on", {"entity_id": "switch.lg_tv_sleep_guard"}, blocking=True)
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": "select.lg_tv_sleep_timer", "option": "15"}, blocking=True
+    )
+    _later(hass, minutes=15, seconds=1)
+    await hass.async_block_till_done()
+    assert tv.on is False
+    assert hass.states.get("switch.lg_tv_sleep_guard").attributes["active"] is True
+
+    tv.on = True  # включили пультом
+    tv.requests.clear()
+    await _poll(hass)  # опрос увидел «вкл» → надпись
+    assert any(u.endswith("createToast") for u, _ in tv.requests)
+    assert tv.on is True
+    _later(hass, seconds=16)  # через 15 с — снова выключил
+    await hass.async_block_till_done()
+    assert tv.on is False
+
+    _later(hass, minutes=10, seconds=1)  # сторож закончился
+    await hass.async_block_till_done()
+    assert hass.states.get("switch.lg_tv_sleep_guard").attributes["active"] is False
+    tv.on = True
+    tv.requests.clear()
+    await _poll(hass)
+    assert not any(u.endswith("createToast") for u, _ in tv.requests)
+    assert tv.on is True
+
+
+async def test_sleep_timer_cancel(hass: HomeAssistant, tv) -> None:
+    await setup(hass)
+    sel = "select.lg_tv_sleep_timer"
+    await hass.services.async_call("select", "select_option", {"entity_id": sel, "option": "15"}, blocking=True)
+    await hass.services.async_call("select", "select_option", {"entity_id": sel, "option": "off"}, blocking=True)
+    _later(hass, minutes=20)
+    await hass.async_block_till_done()
+    assert ("ssap://system/turnOff", None) not in tv.requests
+    assert hass.states.get("sensor.lg_tv_sleep_timer_ends").state == "unknown"

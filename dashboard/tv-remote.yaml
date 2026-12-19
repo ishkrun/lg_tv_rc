@@ -278,3 +278,20 @@ views:
                   target:
                     entity_id: button.lg_tv_quick_settings
                 name: Быстрые
+          - type: tile
+            entity: select.lg_tv_sleep_timer
+            name: Таймер сна
+            features:
+              - type: select-options
+          - type: grid
+            columns: 2
+            square: false
+            cards:
+              - type: tile
+                entity: switch.lg_tv_sleep_guard
+                name: Сторож 10 мин
+                tap_action:
+                  action: toggle
+              - type: tile
+                entity: sensor.lg_tv_sleep_timer_ends
+                name: Выключится

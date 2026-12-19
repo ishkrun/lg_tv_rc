@@ -58,6 +58,7 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
         self._inputs: list[dict[str, Any]] = []
         self._apps: list[dict[str, Any]] = []
         self._lists_at = 0.0
+        self.sleep: Any = None  # SleepTimer, ставится в __init__.async_setup_entry
 
     # ------------------------------------------------------------ blocking
 
@@ -152,8 +153,8 @@ class LGTVCoordinator(DataUpdateCoordinator[TVState]):
             if self.data and self.data.on:
                 return
         raise HomeAssistantError(
-            "Телевизор не включился. Проверьте на ТВ настройку включения по сети "
-            "(Mobile TV On / Wake on LAN) и что Home Assistant в той же сети."
+            "The TV did not turn on. Check the TV's network power-on setting "
+            "(Mobile TV On / Wake on LAN) and that Home Assistant is on the same network."
         )
 
     async def async_turn_off(self) -> None:
