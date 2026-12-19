@@ -366,3 +366,18 @@ async def test_sleep_timer_cancel(hass: HomeAssistant, tv) -> None:
     await hass.async_block_till_done()
     assert ("ssap://system/turnOff", None) not in tv.requests
     assert hass.states.get("sensor.lg_tv_sleep_timer_ends").state == "unknown"
+
+
+async def test_sleep_timer_warnings(hass: HomeAssistant, tv) -> None:
+    """Надписи на экране за 5, 3 и 1 минуту до выключения."""
+    await setup(hass)
+    await hass.services.async_call(
+        "select", "select_option", {"entity_id": "select.lg_tv_sleep_timer", "option": "15"}, blocking=True
+    )
+    toasts = lambda: [p["message"] for u, p in tv.requests if u.endswith("createToast")]
+    tv.requests.clear()
+    for at, n in ((10, 5), (12, 3), (14, 1)):
+        _later(hass, minutes=at, seconds=1)
+        await hass.async_block_till_done()
+        assert any(f"in {n} min" in t for t in toasts()), (at, toasts())
+    assert len(toasts()) == 3

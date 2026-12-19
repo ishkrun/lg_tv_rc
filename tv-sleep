@@ -4,7 +4,7 @@
 #   tv-sleep 23:15     — at 23:15 (today; tomorrow if already past)
 #   tv-sleep status    — what is scheduled
 #   tv-sleep cancel    — cancel
-# Warnings 10, 5 and 1 minute before (those still in the future).
+# Warnings 5, 3 and 1 minute before (those still in the future).
 # After power-off a 10-minute guard (tv-guard) turns the TV off again if switched on.
 set -e
 TV=/home/sworld/.local/bin/tv
@@ -38,7 +38,7 @@ cancel  # один таймер сна за раз
 hm=$(date -d "@$at" +%H:%M)
 cal() { date -d "@$1" '+%Y-%m-%d %H:%M:%S'; }
 
-for w in 10 5 1; do
+for w in 5 3 1; do
   t=$(( at - w * 60 ))
   (( t > now + 5 )) || continue
   case $w in 1) word="minute";; *) word="minutes";; esac
